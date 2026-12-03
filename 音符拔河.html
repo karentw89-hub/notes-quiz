@@ -1,0 +1,502 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音符拔河</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3f8; --ink:#1b2733; --mute:#5b6b7b; --paper:#ffffff; --line:#c9d5e2;
+  --b:#2b6cd9; --bl:#e4eefc; --r:#d9453a; --rl:#fce8e6;
+  --key:#ffffff; --keyink:#1b2733; --blk:#1d2631; --wood:#b9863f; --ground:#cdd8e3;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101822; --ink:#e8eef5; --mute:#9fb0c1; --paper:#18222e; --line:#2c3b4c;
+    --b:#5b97f5; --bl:#16263d; --r:#f06a5f; --rl:#3a1f1d;
+    --key:#f4f7fb; --keyink:#1b2733; --blk:#0b1016; --ground:#2c3b4c; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101822; --ink:#e8eef5; --mute:#9fb0c1; --paper:#18222e; --line:#2c3b4c;
+  --b:#5b97f5; --bl:#16263d; --r:#f06a5f; --rl:#3a1f1d;
+  --key:#f4f7fb; --keyink:#1b2733; --blk:#0b1016; --ground:#2c3b4c; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+*,*::before,*::after{box-sizing:inherit}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{height:100%;position:relative}
+[hidden]{display:none !important}
+
+/* ---------- setup ---------- */
+#setup{height:100%;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.setup-card{width:min(560px,100%);background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:28px 28px 24px}
+.setup-card h1{margin:0 0 4px;font-size:34px;font-weight:800;letter-spacing:.04em}
+.setup-card p.sub{margin:0 0 22px;color:var(--mute);font-size:15px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.field-l{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.field-l input[type=text],.field-l select{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+.field-l.b input{border-color:var(--b)} .field-l.r input{border-color:var(--r)}
+.check{display:flex;align-items:center;gap:10px;font-size:16px;margin:6px 0 4px}
+.check input{width:20px;height:20px;accent-color:var(--b)}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 20px;line-height:1.6}
+.go{width:100%;border:0;border-radius:14px;padding:15px;font-size:22px;font-weight:800;letter-spacing:.2em;background:var(--ink);color:var(--bg)}
+.go:active{transform:translateY(1px)}
+
+/* ---------- game ---------- */
+#game{height:100%;display:flex;flex-direction:column;padding:8px 10px 10px;gap:8px}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.bar .l{display:flex;gap:6px} .bar .rr{display:flex;justify-content:flex-end}
+.chip{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 14px;font-size:14px;font-weight:500}
+#clock{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em;min-width:4.2ch;text-align:center}
+#clock.low{color:var(--r)}
+.field{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.8fr) minmax(0,1fr);gap:10px}
+.field.solo{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);max-width:960px;width:100%;margin:0 auto}
+.field.solo .scene,.field.solo #p1{display:none}
+.panel{min-height:0;display:flex;flex-direction:column;gap:8px;border-radius:20px;padding:10px;border:3px solid;position:relative}
+.panel.t0{border-color:var(--b);background:var(--bl);--tc:var(--b)}
+.panel.t1{border-color:var(--r);background:var(--rl);--tc:var(--r)}
+.phead{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
+.pname{font-weight:800;font-size:20px;color:var(--tc)}
+.pscore{font-weight:800;font-size:30px;color:var(--tc);font-variant-numeric:tabular-nums;line-height:1}
+.staff{position:relative;--ink:#111;flex:1;min-height:0;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.staff svg{width:100%;height:100%;display:block}
+.staff .tick,.staff .cross{position:absolute;right:10px;bottom:8px;width:min(24%,96px);height:auto;aspect-ratio:1;pointer-events:none;opacity:0}
+.staff .tick.show,.staff .cross.show{animation:tickpop .9s ease-out}
+@keyframes tickpop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.18)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+@keyframes tickfade{0%,80%{opacity:1}100%{opacity:0}}
+.kb{position:relative;height:42%;min-height:110px;touch-action:none;border-radius:0 0 10px 10px}
+.wk,.bk{position:absolute;border:0;padding:0;touch-action:none}
+.wk{top:0;bottom:0;background:var(--key);color:var(--keyink);border:1.5px solid #8794a3;border-radius:0 0 9px 9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:8px;gap:0}
+.wk .num{font-size:clamp(20px,3.4vw,38px);font-weight:800;line-height:1.1;position:relative}
+.wk .num.hi::before{content:"";position:absolute;top:-.28em;left:50%;width:.17em;height:.17em;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+.wk .nm{font-size:clamp(10px,1.4vw,15px);color:#5b6b7b;font-weight:500;min-height:1.2em}
+.nonames .wk .nm{visibility:hidden}
+.bk{top:0;height:60%;background:var(--blk);border-radius:0 0 7px 7px;z-index:2;opacity:.92}
+.wk.down{background:var(--tc);color:#fff} .wk.down .nm{color:#fff}
+.wk.ok{background:#3fae5f;color:#fff;border-color:#2a8a47} .wk.ok .nm{color:#fff}
+.wk.bad{background:#e0534a;color:#fff;border-color:#b53830;animation:shake .28s} .wk.bad .nm{color:#fff}
+.bk.down{background:var(--tc)}
+.bk{display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.bn{color:#fff;font-weight:800;font-size:clamp(8px,1.05vw,13px);line-height:1.2;text-align:center;pointer-events:none}
+.panel:not(.adv) .bn{display:none}
+.bk.ok{background:#3fae5f}
+.bk.bad{background:#e0534a;animation:shake .28s}
+.mc{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:clamp(9px,1.15vw,13px);font-weight:800;line-height:1.15;background:var(--tc);color:#fff;border-radius:6px;padding:2px 5px;text-align:center;white-space:nowrap;pointer-events:none}
+.wk.down .mc{background:#fff;color:var(--tc)}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.panel.locked .kb{opacity:.45;pointer-events:none}
+.panel.locked::after{content:"再想想";position:absolute;left:50%;bottom:calc(42% * .9);transform:translateX(-50%);
+  background:var(--ink);color:var(--bg);font-size:14px;padding:3px 12px;border-radius:999px}
+.scene{min-height:0;display:flex;align-items:center;justify-content:center}
+.scene svg{width:100%;height:auto;max-height:100%;display:block;overflow:hidden;border-radius:16px;background:var(--paper)}
+#pull{transition:transform .38s cubic-bezier(.3,1.4,.5,1)}
+.fig{transform-box:fill-box;transform-origin:50% 100%}
+#scene.hot .fig{animation:strain .18s ease-in-out infinite alternate}
+#scene.hot .fig:nth-of-type(even){animation-delay:-.09s}
+#scene.crit .fig{animation-duration:.1s}
+.fig.lose{--a:2.2}
+@keyframes strain{from{transform:translateX(calc(var(--a,1)*-1.5px)) rotate(calc(var(--a,1)*-1.6deg))}to{transform:translateX(calc(var(--a,1)*1.5px)) rotate(calc(var(--a,1)*1.6deg))}}
+#scene.crit{animation:quake .09s infinite alternate}
+@keyframes quake{from{transform:translate(-1.5px,0)}to{transform:translate(1.5px,1px)}}
+.wline.danger{animation:warn .35s ease-in-out infinite alternate}
+@keyframes warn{from{stroke-width:2.5;opacity:.45}to{stroke-width:6;opacity:1}}
+#streaks{opacity:0}
+#scene.hot #streaks{opacity:1}
+.streak{animation:streak .42s linear infinite}
+#scene.dirL .streak{--d:-55px}
+#scene.dirR .streak{--d:55px}
+@keyframes streak{from{transform:translateX(0);opacity:0}25%{opacity:.75}to{transform:translateX(var(--d,55px));opacity:0}}
+#hype{opacity:0;transform-box:fill-box;transform-origin:center}
+#scene.crit #hype{opacity:1;animation:pop .28s ease-in-out infinite alternate}
+@keyframes pop{from{transform:scale(1)}to{transform:scale(1.13)}}
+
+.veil{position:absolute;inset:0;background:var(--bg);background:color-mix(in srgb,var(--bg) 82%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;text-align:center;padding:20px}
+.veil .big{font-size:min(30vw,220px);font-weight:800;line-height:1}
+.veil .msg{font-size:min(9vw,56px);font-weight:800}
+.veil .sc{font-size:22px;color:var(--mute)}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{border:0;border-radius:12px;padding:12px 26px;font-size:20px;font-weight:800;background:var(--ink);color:var(--bg)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+
+@media (max-aspect-ratio:1/1){
+  .field{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)}
+  .scene{height:24vw;min-height:100px}
+  .scene svg{height:100%}
+  .kb{height:46%}
+  .panel.locked::after{bottom:calc(46% * .9)}
+}
+@media (prefers-reduced-motion:reduce){#pull{transition:none}.wk.bad{animation:none}.fig,#scene,.wline,.streak,#hype{animation:none !important}.staff .tick.show,.staff .cross.show{animation-name:tickfade}}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="setup">
+    <div class="setup-card">
+      <h1>音符拔河</h1>
+      <p class="sub" id="sub">看五線譜上的音，按下對應的琴鍵。答對一次，繩子往自己這邊拉一格。</p>
+      <div class="row">
+        <label class="field-l">遊戲模式
+          <select id="sMode"><option value="duo" selected>雙人拔河（兩隊對戰）</option><option value="solo">單人挑戰（計算答對題數）</option></select>
+        </label>
+        <span></span>
+      </div>
+      <div class="row">
+        <label class="field-l b"><span id="n0lab">第一隊名稱</span><input type="text" id="n0" value="第一隊" maxlength="8"></label>
+        <label class="field-l r" id="n1wrap">第二隊名稱<input type="text" id="n1" value="第二隊" maxlength="8"></label>
+      </div>
+      <div class="row">
+        <label class="field-l">升降記號
+          <select id="sLevel"><option value="0" selected>無升降記號（只有白鍵）</option><option value="1">有升降記號（黑白鍵都有）</option></select>
+        </label>
+        <span></span>
+      </div>
+      <div class="row">
+        <label class="field-l">比賽時間
+          <select id="sTime"><option value="30">30 秒</option><option value="60" selected>1 分鐘</option><option value="90">1 分 30 秒</option><option value="120">2 分鐘</option><option value="150">2 分 30 秒</option><option value="180">3 分鐘</option><option value="210">3 分 30 秒</option><option value="240">4 分鐘</option><option value="270">4 分 30 秒</option></select>
+        </label>
+        <label class="field-l" id="winWrap">拉幾格獲勝
+          <select id="sWin"><option value="5">5 格（快）</option><option value="6">6 格</option><option value="7">7 格</option><option value="8" selected>8 格</option><option value="9">9 格</option><option value="10">10 格</option><option value="11">11 格</option><option value="12">12 格（久）</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label class="field-l">答錯的處罰
+          <select id="sPen"><option value="0">不罰</option><option value="1" selected>暫停 1 秒</option><option value="2">暫停 2 秒</option></select>
+        </label>
+        <label class="field-l">琴鍵上顯示唱名
+          <select id="sNames"><option value="1" selected>顯示 Do Re Mi</option><option value="0">只顯示簡譜數字</option></select>
+        </label>
+      </div>
+      <p class="hint">題目範圍是中央 C 到高音 C。無升降記號時只出白鍵（簡譜 1 2 3 4 5 6 7 1̇），兩隊各自出題、互不影響。選「無升降記號」時黑鍵只會發出聲音，不計分；選「有升降記號」時要按對黑鍵，譜上會出現升記號 ♯ 或降記號 ♭，同一個黑鍵有兩種寫法（例如 ♯1 ＝ ♭2）。</p>
+      <button class="go" id="start">開始比賽</button>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <header class="bar">
+      <div class="l"><button class="chip" id="back">← 設定</button><button class="chip" id="fs">全螢幕</button></div>
+      <div id="clock">01:00</div>
+      <div class="rr"><button class="chip" id="pause">暫停</button></div>
+    </header>
+    <main class="field" id="field">
+      <div class="panel t0" id="p0"></div>
+      <div class="scene">
+        <svg id="scene" viewBox="0 0 480 170" role="img" aria-label="拔河比賽示意圖"></svg>
+      </div>
+      <div class="panel t1" id="p1"></div>
+    </main>
+    <div class="veil" id="veil" hidden></div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var NUMS=['1','2','3','4','5','6','7','1'];
+  var NAMES=['Do','Re','Mi','Fa','Sol','La','Si','Do'];
+  var WSEMI=[0,2,4,5,7,9,11,12];
+  var NOTE_Y=[110,104,98,92,86,80,74,68];
+  var SEMI_POS=[0,0,1,1,2,3,3,4,4,5,5,6,7];   // semitone -> staff position (sharps share the natural's line/space)
+  var SHARPS=[1,3,6,8,10];
+  var TICK='<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#1fa04a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+    '<svg class="cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#e02424" stroke-width="3.6" stroke-linecap="round"/></svg>';
+  var FPOS=[0,1,1,2,2,3,4,4,5,5,6,6,7];   // flat spelling: black keys sit on the next natural's line/space   // C4 … C5 on the staff
+  var BLACK=[{after:0,semi:1,lab:'♯1<br>♭2'},{after:1,semi:3,lab:'♯2<br>♭3'},{after:3,semi:6,lab:'♯4<br>♭5'},{after:4,semi:8,lab:'♯5<br>♭6'},{after:5,semi:10,lab:'♯6<br>♭7'}];
+  var SC=480, CX=240, MAXSHIFT=80;
+
+  var cfg={n:['第一隊','第二隊'],time:60,win:8,pen:1,names:true,adv:false,solo:false};
+  var st={phase:'setup',score:[0,0],wrong:[0,0],q:[0,0],f:[false,false],locked:[false,false],remain:0,last:0,timer:null,cd:null};
+  var ac=null;
+
+  function $(id){return document.getElementById(id);}
+
+  /* ---------- audio ---------- */
+  function audio(){
+    if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){ac=null;}}
+    if(ac&&ac.state==='suspended'){ac.resume();}
+    return ac;
+  }
+  function tone(freq,dur,vol,type,when){
+    var a=audio(); if(!a)return;
+    var t=a.currentTime+(when||0);
+    var o=a.createOscillator(),o2=a.createOscillator(),g=a.createGain(),g2=a.createGain();
+    o.type=type||'triangle'; o2.type='sine';
+    o.frequency.value=freq; o2.frequency.value=freq*2;
+    g2.gain.value=.28;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||.3,t+.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+(dur||.9));
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(a.destination);
+    o.start(t); o2.start(t); o.stop(t+(dur||.9)+.05); o2.stop(t+(dur||.9)+.05);
+  }
+  function semiFreq(s){return 261.6256*Math.pow(2,s/12);}
+  function fanfare(){[0,4,7,12].forEach(function(s,i){tone(semiFreq(s)*2,.5,.28,'triangle',i*.14);});}
+
+  /* ---------- staff + keyboard markup ---------- */
+  function staffSVG(){
+    var lines='';
+    [50,62,74,86,98].forEach(function(y){lines+='<line x1="12" x2="288" y1="'+y+'" y2="'+y+'" stroke="var(--ink)" stroke-width="1.6"/>';});
+    return '<svg viewBox="0 24 300 116" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'+lines+
+      '<path transform="translate(16,86) scale(0.048,-0.048)" d="M376 415C374 427 376 428 382 434C398 449 419 470 438 491C522 583 572 702 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C233 498 164 437 112 373C43 287 0 194 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 792 497 728 419 650C403 634 379 611 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z" fill="var(--ink)"/>'+
+      '<g class="ghost" aria-hidden="true"><line x1="76" x2="110" y1="110" y2="110" stroke="#c3c9d0" stroke-width="1.8"/><line x1="102" x2="102" y1="109" y2="76" stroke="#c3c9d0" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="93" cy="110" rx="9.8" ry="6.8" fill="#c3c9d0" transform="rotate(-20 93 110)"/><text x="93" y="131" text-anchor="middle" font-size="10" font-weight="500" fill="#a4acb5" style="font-family:inherit">中央 Do</text></g>'+
+      '<line class="ledger" x1="178" x2="212" y1="110" y2="110" stroke="var(--ink)" stroke-width="1.8" style="display:none"/>'+
+      '<g class="note" style="display:none"><path class="flat" transform="translate(169,0) scale(0.048,-0.048)" fill="#000" style="display:none" d="M12 -170C15 -174 18 -175 21 -175C24 -175 27 -173 27 -173C57 -156 81 -129 106 -112C195 -50 226 11 226 57C226 114 182 150 136 153C129 153 122 152 115 150C104 147 92 143 81 136C75 131 64 122 59 122C57 122 56 122 54 123C47 126 43 133 43 140C44 162 50 402 50 422C50 433 41 439 31 439C17 439 1 429 0 411C0 411 4 -160 12 -170ZM47 -81C47 -81 44 -21 44 19C44 35 45 47 46 51C50 63 76 85 90 93C99 98 108 100 116 100C126 100 135 96 141 89C151 78 157 61 157 42C157 24 152 3 140 -18C127 -42 98 -74 68 -93C64 -95 61 -96 58 -96C49 -96 47 -86 47 -81Z"/><path class="sharp" transform="translate(168,0) scale(0.048,-0.048)" fill="#000" style="display:none" d="M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 8 26C9 26 11 27 12 27C12 27 27 33 34 37C35 37 36 38 37 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 8 -209C9 -209 11 -208 12 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C152 -151 154 -150 155 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z"/><line class="stem" x1="204" x2="204" y1="-1" y2="-34" stroke="#000" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="195" cy="0" rx="9.8" ry="6.8" fill="#000" transform="rotate(-20 195 0)"/></g>'+
+      '</svg>';
+  }
+  function kbHTML(){
+    var h='';
+    for(var i=0;i<8;i++){
+      h+='<button class="wk" data-i="'+i+'" style="left:'+(i*12.5)+'%;width:12.5%" aria-label="'+NAMES[i]+'">'+
+         (i===0?'<span class="mc">中央<br>Do</span>':'')+
+         '<span class="num'+(i===7?' hi':'')+'">'+NUMS[i]+'</span><span class="nm">'+NAMES[i]+'</span></button>';
+    }
+    BLACK.forEach(function(b){
+      h+='<button class="bk" data-s="'+b.semi+'" style="left:'+((b.after+1)*12.5-3.5)+'%;width:7%" aria-label="黑鍵"><span class="bn">'+b.lab+'</span></button>';
+    });
+    return h;
+  }
+  function buildPanel(t){
+    var p=$('p'+t);
+    p.innerHTML='<div class="phead"><span class="pname"></span><span class="pscore">0</span></div>'+
+      '<div class="staff">'+staffSVG()+TICK+'</div><div class="kb">'+kbHTML()+'</div>';
+    p.querySelector('.pname').textContent=cfg.n[t];
+    p.classList.toggle('nonames',!cfg.names);
+    p.classList.toggle('adv',cfg.adv);
+    var kb=p.querySelector('.kb');
+    kb.addEventListener('pointerdown',function(e){
+      var el=e.target.closest('button'); if(!el)return;
+      e.preventDefault();
+      press(t,el);
+    });
+  }
+
+  /* ---------- scene ---------- */
+  function person(x,dir,col){
+    var hx=x-dir*16,hy=60,sx=x-dir*11,sy=76,hipy=106,handx=x+dir*20,handy=94;
+    return '<g class="fig">'+
+      '<line x1="'+x+'" y1="'+hipy+'" x2="'+(x+dir*15)+'" y2="135" stroke="#26323f" stroke-width="6" stroke-linecap="round"/>'+
+      '<line x1="'+x+'" y1="'+hipy+'" x2="'+(x-dir*10)+'" y2="135" stroke="#26323f" stroke-width="6" stroke-linecap="round"/>'+
+      '<line x1="'+sx+'" y1="'+sy+'" x2="'+x+'" y2="'+hipy+'" stroke="'+col+'" stroke-width="14" stroke-linecap="round"/>'+
+      '<line x1="'+sx+'" y1="'+(sy+2)+'" x2="'+handx+'" y2="'+handy+'" stroke="#f0c39a" stroke-width="5" stroke-linecap="round"/>'+
+      '<circle cx="'+handx+'" cy="'+handy+'" r="3.6" fill="#f0c39a"/>'+
+      '<circle cx="'+hx+'" cy="'+hy+'" r="9.5" fill="#f0c39a"/>'+
+      '<path d="M '+(hx-9.5)+' '+(hy-2)+' A 9.5 9.5 0 0 1 '+(hx+9.5)+' '+(hy-2)+' Z" fill="#2b2b33"/>'+
+      '<line x1="'+(hx-9.6)+'" y1="'+(hy-1)+'" x2="'+(hx+9.6)+'" y2="'+(hy-1)+'" stroke="#fff" stroke-width="3"/>'+
+    '</g>';
+  }
+  function buildScene(){
+    var s='';
+    s+='<line x1="0" x2="480" y1="136" y2="136" stroke="var(--ground)" stroke-width="3"/>';
+    s+='<line id="wl0" class="wline" x1="'+(CX-MAXSHIFT)+'" x2="'+(CX-MAXSHIFT)+'" y1="40" y2="136" stroke="var(--b)" stroke-width="2.5" stroke-dasharray="5 5"/>';
+    s+='<line id="wl1" class="wline" x1="'+(CX+MAXSHIFT)+'" x2="'+(CX+MAXSHIFT)+'" y1="40" y2="136" stroke="var(--r)" stroke-width="2.5" stroke-dasharray="5 5"/>';
+    s+='<line x1="'+CX+'" x2="'+CX+'" y1="62" y2="136" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="2 5"/>';
+    s+='<g id="streaks">';
+    [[150,54,0],[300,72,.13],[220,112,.26],[90,126,.07],[380,84,.2]].forEach(function(a){
+      s+='<line class="streak" x1="'+a[0]+'" x2="'+(a[0]+28)+'" y1="'+a[1]+'" y2="'+a[1]+'" stroke="var(--mute)" stroke-width="2.5" stroke-linecap="round" style="animation-delay:-'+a[2]+'s"/>';
+    });
+    s+='</g>';
+    s+='<g id="pull">';
+    s+='<line x1="-200" x2="680" y1="94" y2="94" stroke="var(--wood)" stroke-width="5" stroke-linecap="round"/>';
+    [80,115,150].forEach(function(x){s+=person(x,1,'#2b6cd9');});
+    [330,365,400].forEach(function(x){s+=person(x,-1,'#d9453a');});
+    s+='<path d="M '+CX+' 94 L '+CX+' 74 L '+(CX+16)+' 80 L '+CX+' 86 Z" fill="#e8b92a" stroke="#8a6a12" stroke-width="1"/>';
+    s+='<circle cx="'+CX+'" cy="94" r="5" fill="#e8b92a" stroke="#8a6a12" stroke-width="1.2"/>';
+    s+='</g>';
+    s+='<text id="hype" x="240" y="30" text-anchor="middle" font-size="22" font-weight="800" stroke="var(--paper)" stroke-width="4" stroke-linejoin="round" fill="var(--ink)" style="paint-order:stroke;font-family:inherit"></text>';
+    $('scene').innerHTML=s;
+  }
+  function setPull(){
+    var lead=st.score[0]-st.score[1];
+    var shift=-lead/cfg.win*MAXSHIFT;
+    $('pull').style.transform='translateX('+shift+'px)';
+    var ab=Math.abs(lead),hot=ab>=cfg.win-2&&ab>=2,crit=ab>=cfg.win-1&&ab>=1;
+    var sc=$('scene');
+    sc.classList.toggle('hot',hot);sc.classList.toggle('crit',crit);
+    sc.classList.toggle('dirL',lead>0);sc.classList.toggle('dirR',lead<0);
+    var figs=sc.querySelectorAll('.fig');
+    for(var k=0;k<figs.length;k++){var leftTeam=k<3;figs[k].classList.toggle('lose',hot&&((lead>0&&!leftTeam)||(lead<0&&leftTeam)));}
+    $('wl0').classList.toggle('danger',hot&&lead>0);
+    $('wl1').classList.toggle('danger',hot&&lead<0);
+    var hy=$('hype');
+    hy.textContent=crit?(cfg.n[lead>0?0:1]+' 快贏了！'):'';
+    hy.style.fill=lead>0?'var(--b)':'var(--r)';
+  }
+
+  /* ---------- game flow ---------- */
+  function fmt(ms){
+    var s=Math.max(0,Math.ceil(ms/1000)),m=Math.floor(s/60);
+    return (m<10?'0':'')+m+':'+(s%60<10?'0':'')+(s%60);
+  }
+  function showNote(t){
+    var p=$('p'+t),g=p.querySelector('.note'),l=p.querySelector('.ledger'),i=(st.f[t]?FPOS:SEMI_POS)[st.q[t]];
+    var blk=SHARPS.indexOf(st.q[t])>=0;
+    p.querySelector('.sharp').style.display=(blk&&!st.f[t])?'':'none';
+    p.querySelector('.flat').style.display=(blk&&st.f[t])?'':'none';
+    g.style.display='';
+    g.setAttribute('transform','translate(0,'+NOTE_Y[i]+')');
+    l.style.display=(i===0)?'':'none';
+    var sm=p.querySelector('.stem'),up=NOTE_Y[i]>74;
+    sm.setAttribute('x1',up?204:186);sm.setAttribute('x2',up?204:186);
+    sm.setAttribute('y1',up?-1:1);sm.setAttribute('y2',up?-34:34);
+  }
+  function newQ(t){
+    var n,b=st.bag[t];
+    if(!b.length){
+      b=(cfg.adv?[0,1,2,3,4,5,6,7,8,9,10,11,12]:WSEMI).slice();
+      for(var j=b.length-1;j>0;j--){var r=Math.floor(Math.random()*(j+1)),x=b[j];b[j]=b[r];b[r]=x;}
+      if(b[b.length-1]===st.q[t]){var y=b[0];b[0]=b[b.length-1];b[b.length-1]=y;}
+      st.bag[t]=b;
+    }
+    n=b.pop();
+    st.q[t]=n; st.f[t]=cfg.adv&&SHARPS.indexOf(n)>=0&&Math.random()<.5; showNote(t);
+  }
+  function setScores(){
+    $('p0').querySelector('.pscore').textContent=cfg.solo?('答對 '+st.score[0]):st.score[0];
+    $('p1').querySelector('.pscore').textContent=st.score[1];
+  }
+  function showTick(t,cls){
+    var k=$('p'+t).querySelector(cls||'.tick');
+    k.classList.remove('show'); void k.getBoundingClientRect(); k.classList.add('show');
+  }
+  function flash(el,cls,ms){el.classList.add(cls);setTimeout(function(){el.classList.remove(cls);},ms);}
+
+  function press(t,el){
+    var isBlack=el.classList.contains('bk');
+    if(st.phase!=='playing'||st.locked[t])return;
+    var semi=isBlack?+el.dataset.s:WSEMI[+el.dataset.i];
+    if(isBlack&&!cfg.adv){tone(semiFreq(semi),.9,.25);flash(el,'down',140);return;}
+    tone(semiFreq(semi),.9,.3);
+    if(semi===st.q[t]){
+      flash(el,'ok',260);
+      showTick(t);
+      st.score[t]++; setScores(); setPull();
+      if(!cfg.solo&&Math.abs(st.score[0]-st.score[1])>=cfg.win){finish(); return;}
+      newQ(t);
+    }else{
+      flash(el,'bad',300);
+      st.wrong[t]++;
+      showTick(t,'.cross');
+      newQ(t);
+      if(cfg.pen>0){
+        st.locked[t]=true; $('p'+t).classList.add('locked');
+        setTimeout(function(){st.locked[t]=false;$('p'+t).classList.remove('locked');},cfg.pen*1000);
+      }
+    }
+  }
+
+  function tick(){
+    if(st.phase!=='playing')return;
+    var now=Date.now(); st.remain-=now-st.last; st.last=now;
+    $('clock').textContent=fmt(st.remain);
+    $('clock').classList.toggle('low',st.remain<=10000);
+    if(st.remain<=0){finish();}
+  }
+
+  function veil(html){var v=$('veil');v.innerHTML=html;v.hidden=false;}
+  function unveil(){$('veil').hidden=true;}
+
+  function begin(){
+    cfg.solo=$('sMode').value==='solo';
+    cfg.n[0]=($('n0').value||'').trim()||(cfg.solo?'挑戰者':'第一隊');
+    cfg.n[1]=($('n1').value||'第二隊').trim()||'第二隊';
+    cfg.time=+$('sTime').value; cfg.win=+$('sWin').value; cfg.pen=+$('sPen').value; cfg.names=$('sNames').value==='1'; cfg.adv=$('sLevel').value==='1';
+    audio();
+    $('setup').hidden=true; $('game').hidden=false;
+    startRound();
+  }
+  function startRound(){
+    clearInterval(st.timer); clearTimeout(st.cd);
+    st.score=[0,0]; st.wrong=[0,0]; st.locked=[false,false];
+    $('field').classList.toggle('solo',cfg.solo); st.q=[-1,-1]; st.bag=[[],[]]; st.phase='countdown';
+    buildPanel(0); buildPanel(1); buildScene(); setPull(); setScores();
+    st.remain=cfg.time*1000; $('clock').textContent=fmt(st.remain); $('clock').classList.remove('low');
+    $('pause').textContent='暫停';
+    var seq=['3','2','1','開始！'],k=0;
+    function step(){
+      if(k>=seq.length){
+        unveil(); st.phase='playing'; st.last=Date.now();
+        newQ(0); newQ(1);
+        st.timer=setInterval(tick,100); return;
+      }
+      var big=seq[k].length>1;
+      veil('<div class="'+(big?'msg':'big')+'">'+seq[k]+'</div>');
+      if(!big)tone(440,.25,.2,'sine'); else tone(880,.4,.25,'sine');
+      k++; st.cd=setTimeout(step,big?600:800);
+    }
+    step();
+  }
+  function finish(){
+    if(st.phase==='over')return;
+    st.phase='over'; clearInterval(st.timer);
+    var a=st.score[0],b=st.score[1],msg;
+    if(a>b)msg=cfg.n[0]+' 獲勝！'; else if(b>a)msg=cfg.n[1]+' 獲勝！'; else msg='平手！';
+    fanfare();
+    if(cfg.solo){
+      var tot=st.score[0]+st.wrong[0],acc=tot?Math.round(st.score[0]/tot*100):0;
+      veil('<div class="msg">時間到！</div><div class="big" style="font-size:min(22vw,160px)">'+st.score[0]+'<span style="font-size:.3em"> 題</span></div>'+
+           '<div class="sc">'+esc(cfg.n[0])+' 答對 '+st.score[0]+' 題・答錯 '+st.wrong[0]+' 題・正確率 '+acc+'%</div>'+
+           '<div class="btns"><button class="btn" id="again">再挑戰一次</button><button class="btn alt" id="toSet">回設定</button></div>');
+      $('again').onclick=startRound;
+      $('toSet').onclick=toSetup;
+      return;
+    }
+    veil('<div class="msg">'+esc(msg)+'</div><div class="sc">'+esc(cfg.n[0])+' '+a+'　:　'+b+' '+esc(cfg.n[1])+'</div>'+
+         '<div class="btns"><button class="btn" id="again">再玩一次</button><button class="btn alt" id="toSet">回設定</button></div>');
+    $('again').onclick=startRound;
+    $('toSet').onclick=toSetup;
+  }
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function toSetup(){
+    clearInterval(st.timer); clearTimeout(st.cd); st.phase='setup';
+    unveil(); $('game').hidden=true; $('setup').hidden=false;
+  }
+  function togglePause(){
+    if(st.phase==='playing'){
+      st.phase='paused'; $('pause').textContent='繼續';
+      veil('<div class="msg">已暫停</div><div class="btns"><button class="btn" id="resume">繼續比賽</button></div>');
+      $('resume').onclick=togglePause;
+    }else if(st.phase==='paused'){
+      st.phase='playing'; st.last=Date.now(); $('pause').textContent='暫停'; unveil();
+    }
+  }
+
+  function syncMode(){
+    var solo=$('sMode').value==='solo',n0=$('n0');
+    $('n1wrap').hidden=solo; $('winWrap').hidden=solo;
+    $('n0lab').textContent=solo?'挑戰者名稱':'第一隊名稱';
+    if(solo&&n0.value==='第一隊')n0.value='挑戰者';
+    if(!solo&&n0.value==='挑戰者')n0.value='第一隊';
+    $('sub').textContent=solo?'看五線譜上的音，按下對應的琴鍵。在比賽時間內答對越多題，分數越高。':'看五線譜上的音，按下對應的琴鍵。答對一次，繩子往自己這邊拉一格。';
+    $('start').textContent=solo?'開始挑戰':'開始比賽';
+  }
+  $('sMode').addEventListener('change',syncMode);
+  syncMode();
+  $('start').addEventListener('click',begin);
+  $('back').addEventListener('click',toSetup);
+  $('pause').addEventListener('click',togglePause);
+  $('fs').addEventListener('click',function(){
+    try{
+      if(document.fullscreenElement){document.exitFullscreen();}
+      else if(document.documentElement.requestFullscreen){document.documentElement.requestFullscreen();}
+    }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
+
+</body></html>
